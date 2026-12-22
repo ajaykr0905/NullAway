@@ -3352,7 +3352,7 @@ public class GenericsTests extends NullAwayTestsBase {
               }
               Try<String[]> describeNonNullArrayComponentTarget() {
                 return Try.<@Nullable String[]>of(() -> new String[] {null})
-                    // BUG: Diagnostic contains: incompatible types: Try<@Nullable String []> cannot be converted to Try<String []>
+                    // BUG: Diagnostic contains: incompatible nullability in nested array component type: source has @Nullable String where target requires String
                     .recover(IllegalStateException.class, e -> new String[0]);
               }
               void assign() {
@@ -3424,31 +3424,31 @@ public class GenericsTests extends NullAwayTestsBase {
               void takeNullable(Box<@Nullable String> box) {}
               void takeNonNull(Box<String> box) {}
               Box<@Nullable String> nullable(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<String> cannot be converted to Box<@Nullable String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: a non-wildcard type argument must have the same nullability in source and target; source has String where target requires @Nullable String
                 return box.explicitNonNull();
               }
               Box<String> nonNull(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<@Nullable String> cannot be converted to Box<String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: source has @Nullable String where target requires String
                 return box.explicitNullable();
               }
               void assignNullable(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<String> cannot be converted to Box<@Nullable String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: a non-wildcard type argument must have the same nullability in source and target; source has String where target requires @Nullable String
                 Box<@Nullable String> value = box.explicitNonNull();
               }
               void assignNonNull(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<@Nullable String> cannot be converted to Box<String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: source has @Nullable String where target requires String
                 Box<String> value = box.explicitNullable();
               }
               void passNullable(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<String> cannot be converted to Box<@Nullable String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: a non-wildcard type argument must have the same nullability in source and target; source has String where target requires @Nullable String
                 takeNullable(box.explicitNonNull());
               }
               void passNonNull(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: Box<@Nullable String> cannot be converted to Box<String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for T of Box: source has @Nullable String where target requires String
                 takeNonNull(box.explicitNullable());
               }
               List<String[]> nonNullComponents(Box<String> box) {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable String []> cannot be converted to List<String []>
+                // BUG: Diagnostic contains: incompatible nullability in nested array component type: source has @Nullable String where target requires String
                 return box.explicitNullableComponents();
               }
               List<@Nullable String[]> nullableComponents(Box<String> box) {
@@ -3475,14 +3475,14 @@ public class GenericsTests extends NullAwayTestsBase {
             import org.jspecify.annotations.Nullable;
             class Test {
               List<String> nonNullElements() {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable String> cannot be converted to List<String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for E of List: source has @Nullable String where target requires String
                 return UnannotatedWithModels.returnsListWithNullableElements();
               }
               List<@Nullable String> nullableElements() {
                 return UnannotatedWithModels.returnsListWithNullableElements();
               }
               List<@Nullable String> nullableTargetForNonNullModel() {
-                // BUG: Diagnostic contains: incompatible types: List<String> cannot be converted to List<@Nullable String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for E of List: a non-wildcard type argument must have the same nullability in source and target; source has String where target requires @Nullable String
                 return UnannotatedWithModels.returnsListWithNonNullElements();
               }
               List<String> nonNullTargetForNonNullModel() {
@@ -3556,19 +3556,19 @@ public class GenericsTests extends NullAwayTestsBase {
             import org.jspecify.annotations.Nullable;
             class Test {
               List<String[]> nullableArrayComponent() {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable String []> cannot be converted to List<String []>
+                // BUG: Diagnostic contains: incompatible nullability in nested array component type: source has @Nullable String where target requires String
                 return Box.<@Nullable String[]>listOf();
               }
               List<List<String>> nullableTypeArgument() {
-                // BUG: Diagnostic contains: incompatible types: List<List<@Nullable String>> cannot be converted to List<List<String>>
+                // BUG: Diagnostic contains: incompatible nullability in nested type argument for E of List: source has @Nullable String where target requires String
                 return Box.<List<@Nullable String>>listOf();
               }
               Box<List<String>> nullableReceiverTypeArgument(Holder<List<@Nullable String>> h) {
-                // BUG: Diagnostic contains: incompatible types: Box<List<@Nullable String>> cannot be converted to Box<List<String>>
+                // BUG: Diagnostic contains: incompatible nullability in nested type argument for E of List: source has @Nullable String where target requires String
                 return h.boxed();
               }
               List<String> nullableTypeVariableReturn(Holder<List<@Nullable String>> h) {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable String> cannot be converted to List<String>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for E of List: source has @Nullable String where target requires String
                 return h.get();
               }
               Box<String> nullableReceiverTypeArgumentIsUnspecified(Holder<@Nullable String> h) {
@@ -3612,7 +3612,7 @@ public class GenericsTests extends NullAwayTestsBase {
             import org.jspecify.annotations.Nullable;
             class Test {
               List<? extends String> wildcardTarget(Holder<@Nullable String> h) {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable String> cannot be converted to List<? extends String>
+                // BUG: Diagnostic contains: incompatible nullability in wildcard upper bound for E of List: source has @Nullable String where target requires String
                 return h.list();
               }
             }
@@ -3640,7 +3640,7 @@ public class GenericsTests extends NullAwayTestsBase {
                 return UnannotatedWithModels.returnsPolyNullList(value);
               }
               List<Object> nullableArgument(@Nullable Object value) {
-                // BUG: Diagnostic contains: incompatible types: List<@Nullable Object> cannot be converted to List<Object>
+                // BUG: Diagnostic contains: incompatible nullability in type argument for E of List: source has @Nullable Object where target requires Object
                 return UnannotatedWithModels.returnsPolyNullList(value);
               }
             }
