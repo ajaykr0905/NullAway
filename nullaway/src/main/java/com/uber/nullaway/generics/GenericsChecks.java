@@ -1314,8 +1314,29 @@ public final class GenericsChecks {
     Type withTargetNullness =
         withTargetNullnessAtUnspecifiedPositions(
             declaredAsTarget, resolvedAsTarget, targetType, state);
-    return TypeSubstitutionUtils.restoreExplicitNullabilityAnnotations(
-        declaredAsTarget, withTargetNullness, state.getTypes(), config);
+    Type adjusted =
+        TypeSubstitutionUtils.restoreExplicitNullabilityAnnotations(
+            declaredAsTarget, withTargetNullness, state.getTypes(), config);
+    // The callers compare only the nullness below the top level. If nothing there changed, keep
+    // the resolved type: its view as the target class can lose facts that the comparison uses,
+    // such as the class that gives a captured type argument its bound.
+    return changesBelowTopLevel(adjusted, resolvedAsTarget) ? adjusted : resolvedExpressionType;
+  }
+
+  /**
+   * Returns whether {@code adjusted} differs from {@code resolved} in an enclosing type, a type
+   * argument, or an array component type. {@link #withTargetNullnessAtUnspecifiedPositions} and
+   * {@link TypeSubstitutionUtils#restoreExplicitNullabilityAnnotations} keep each unchanged part as
+   * the same object, so an identity check is sufficient.
+   */
+  @SuppressWarnings({"ReferenceEquality", "TypeEquals"}) // deliberate identity checks
+  private static boolean changesBelowTopLevel(Type adjusted, Type resolved) {
+    if (adjusted instanceof Type.ArrayType adjustedArrayType
+        && resolved instanceof Type.ArrayType resolvedArrayType) {
+      return adjustedArrayType.getComponentType() != resolvedArrayType.getComponentType();
+    }
+    return adjusted.getEnclosingType() != resolved.getEnclosingType()
+        || adjusted.getTypeArguments() != resolved.getTypeArguments();
   }
 
   /**
