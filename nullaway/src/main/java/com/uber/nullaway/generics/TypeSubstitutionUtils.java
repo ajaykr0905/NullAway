@@ -1,3 +1,20 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one or more
+ * contributor license agreements.  See the NOTICE file distributed with
+ * this work for additional information regarding copyright ownership.
+ * The ASF licenses this file to You under the Apache License, Version 2.0
+ * (the "License"); you may not use this file except in compliance with
+ * the License.  You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 package com.uber.nullaway.generics;
 
 import static com.uber.nullaway.generics.ClassDeclarationNullnessAnnotUtils.getAnnotatedSupertype;
@@ -86,7 +103,9 @@ public class TypeSubstitutionUtils {
   }
 
   /**
-   * Returns the type of {@code sym} as a member of {@code t}.
+   * Returns the type of {@code sym} as a member of {@code t}, keeping the type-use annotations on
+   * the type arguments of {@code t} and of the supertypes it inherits {@code sym} through. A type
+   * variable or capture {@code t} has the members of its upper bound, captured.
    *
    * @param types the {@link Types} instance
    * @param t the enclosing type
@@ -95,17 +114,23 @@ public class TypeSubstitutionUtils {
    * @return the type of {@code sym} as a member of {@code t}
    */
   public static Type memberType(Types types, Type t, Symbol sym, Config config) {
+    // javac's memberType needs a class type: a type variable or capture is replaced by its upper
+    // bound, captured as javac does for a member access, so a wildcard in the bound such as
+    // B extends Box<? extends T> gives the member the capture of that wildcard
+    Type site = t instanceof DeclaredType ? t : types.capture(types.skipTypeVars(t, true));
     Type origType = sym.type;
-    Type memberType = types.memberType(t, sym);
+    Type memberType = types.memberType(site, sym);
     Type annotationSource = origType;
-    if (sym.owner instanceof Symbol.ClassSymbol owner
-        && types.skipTypeVars(t, false) instanceof Type.ClassType classType
-        && !classType.tsym.equals(owner)) {
+    if (site instanceof Type.ClassType classType
+        && !classType.isRaw()
+        && sym.owner instanceof Symbol.ClassSymbol owner
+        && !site.tsym.equals(owner)) {
       // annotatedOwner is the type of the class containing sym (a supertype of t), capturing any
       // annotations in extends and implements clauses on the inheritance path from subtype t, or
       // from its upper bound if t is a type variable
       Type annotatedOwner = getAnnotatedSupertype(classType, owner, types, config);
-      if (annotatedOwner instanceof Type.ClassType annotatedOwnerClassType) {
+      if (annotatedOwner instanceof Type.ClassType annotatedOwnerClassType
+          && !annotatedOwnerClassType.isRaw()) {
         Type asMemberOfAnnotatedOwner = types.memberType(annotatedOwnerClassType, sym);
         // this call restores any explicit nullability annotations from the member itself, e.g.,
         // if its return type is declared as @NonNull T
@@ -154,10 +179,10 @@ public class TypeSubstitutionUtils {
   /**
    * Returns a copy of an unbounded wildcard with a new implicit upper bound.
    *
-   * <p>Under JSpecify, an unbounded wildcard uses the upper bound of the formal type variable to
-   * which it is passed. javac stores that formal type variable in {@link Type.WildcardType#bound}.
-   * This method copies both the wildcard and that type variable before updating the latter's upper
-   * bound, so the wildcard remains unbounded and shared javac types are not mutated.
+   * <p>The copy stores {@code upperBound} on a copy of the formal type variable to which the
+   * wildcard is passed, which javac records in {@link Type.WildcardType#bound}. Both the wildcard
+   * and that type variable are copied, so the wildcard remains unbounded and shared javac types are
+   * not mutated.
    *
    * @param wildcard the unbounded wildcard to copy
    * @param upperBound the new implicit upper bound
@@ -604,6 +629,11 @@ public class TypeSubstitutionUtils {
 
     @Override
     public Type visitClassType(Type.ClassType t, Type other) {
+      // When the target is the source object itself, it already carries every source annotation,
+      // including those on implicit wildcard bounds.
+      if (t == other) {
+        return t;
+      }
       if (other instanceof Type.WildcardType wt) {
         // When the other type is a wildcard, restore nullability annotations from the bound that
         // determines the functional interface type.
